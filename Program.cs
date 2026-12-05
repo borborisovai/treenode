@@ -1,33 +1,48 @@
 ﻿using treenode;
 
-Console.WriteLine("Введите число для создания дерева корня дерева");
+BinaryTree<int> tree = new();
+
+Console.WriteLine("Введите число для создания корня дерева:");
 Console.Write("> ");
-TreeNode tree = new TreeNode(int.Parse(Console.ReadLine()));
-Console.WriteLine("Дерево созданно\n\nВводите числа для добавления их в дерево. Одна строка - одна ветка.\nShow - показать дерево\nFind - Найти и вывести информацию о конкретной ветке\nDelete - Удалить ветку\nЧтобы закончить введите 'Exit'");
-while(true){
+tree.Insert(int.Parse(Console.ReadLine()!));
+
+Console.WriteLine("Дерево создано\n\nВводите числа для добавления их в дерево (одна строка — одно число).\nShow - показать дерево\nOrders - показать прямой, поперечный и обратный обходы\nFind - найти и вывести информацию о ветке\nDelete - удалить ветку\nЧтобы закончить введите 'Exit'");
+
+while (true)
+{
     Console.Write("> ");
-    string s = Console.ReadLine();
-    switch (s){
+    string? s = Console.ReadLine();
+    if (s is null || s == "Exit") break;
+
+    switch (s)
+    {
         case "Delete":
-            Console.Write("Введите число которе хотите удалить из дерева: ");
-            tree.Delete(int.Parse(Console.ReadLine()));
+            Console.Write("Введите число которое хотите удалить из дерева: ");
+            tree.Delete(int.Parse(Console.ReadLine()!));
             break;
         case "Show":
             tree.ShowTree();
             break;
+        case "Orders":
+            Console.WriteLine("Preorder:  " + string.Join(", ", tree.PreorderTraversal()));
+            Console.WriteLine("Inorder:   " + string.Join(", ", tree.InorderTraversal()));
+            Console.WriteLine("Postorder: " + string.Join(", ", tree.PostorderTraversal()));
+            break;
         case "Find":
-            Console.Write("Введите число которе хотите найти в дереве: ");
-            TreeNode? node = tree.Find(int.Parse(Console.ReadLine()));
-            node.ShowCurrentNode();
-            break;
-        case "Exit":
-            break;
+            Console.Write("Введите число которое хотите найти в дереве: ");
+            Node<int>? node = tree.Find(int.Parse(Console.ReadLine()!));
+            if (node is not null)
+                node.ShowCurrentNode();
+        else
+            Console.WriteLine("Такого числа в дереве нет");
+        break;
         default:
-            tree.Insert(int.Parse(s));
-            break;
+            if (int.TryParse(s, out int val))
+                tree.Insert(val);
+        else
+            Console.WriteLine("Неизвестная команда");
+        break;
     }
-    if (s == "Exit") break;
-
 }
 
 tree.ShowTree();

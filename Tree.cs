@@ -1,116 +1,192 @@
 ﻿namespace treenode;
 
-public class TreeNode
+public class BinaryTree<T> where T : IComparable<T>
 {
-    TreeNode? Parent {get; set;}
-    TreeNode? LeftBranch {get; set;}
-    TreeNode? RightBranch {get; set;}
+    public Node<T>? Root { get; private set; }
 
-    int Value {get; set;} = 0;
+    public BinaryTree(Node<T>? root = null)
+    {
+        Root = root;
+    }
 
-    public TreeNode? Insert(int value) {
-        if(value < Value){
-            if (LeftBranch is null) LeftBranch = new TreeNode(value, this);
-            LeftBranch.Insert(value);
-            return LeftBranch;
-        }
-        else if(value > Value){
-            if (RightBranch is null) RightBranch = new TreeNode(value, this);
-            RightBranch.Insert(value);
-            return RightBranch;
+    public void Insert(T value)
+    {
+        Root = InsertNode(Root, value);
+        if (Root is not null) Root.Parent = null;
+    }
+
+    private Node<T> InsertNode(Node<T>? node, T value)
+    {
+        if (node is null) return new Node<T>(value);
+
+        int cmp = value.CompareTo(node.Value);
+        if (cmp < 0)
+            node.LeftBranch = InsertNode(node.LeftBranch, value);
+        else if (cmp > 0)
+            node.RightBranch = InsertNode(node.RightBranch, value);
+        else
+            return node;
+
+        return DoBalance(node);
+    }
+
+    public Node<T>? Find(T value)
+    {
+        Node<T>? current = Root;
+        while (current is not null)
+        {
+            int cmp = value.CompareTo(current.Value);
+            if (cmp == 0) return current;
+            current = cmp < 0 ? current.LeftBranch : current.RightBranch;
         }
         return null;
     }
 
-    public TreeNode? Find(int value){
-        if(value == Value) return this;
-        if(value < Value && LeftBranch is not null) return LeftBranch.Find(value);
-        if(value > Value && RightBranch is not null) return RightBranch.Find(value);
-        return null;
+    public void Delete(T value)
+    {
+        Root = DeleteNode(Root, value);
+        if (Root is not null) Root.Parent = null;
     }
 
-    public TreeNode? Delete(int value){
-        TreeNode? node = this.Find(value);
+    private Node<T>? DeleteNode(Node<T>? node, T value)
+    {
         if (node is null) return null;
 
-        if (LeftBranch is not null){
-            Value = LeftBranch.Value;
-            if (LeftBranch.RightBranch is not null) RightBranch = LeftBranch.RightBranch;
-            if (LeftBranch.LeftBranch is not null) LeftBranch = LeftBranch.LeftBranch;
+        int cmp = value.CompareTo(node.Value);
+        if (cmp < 0)
+        {
+            node.LeftBranch = DeleteNode(node.LeftBranch, value);
         }
-        else if (RightBranch is not null){
-            Value = RightBranch.Value;
-            if (RightBranch.RightBranch is not null) RightBranch = RightBranch.RightBranch;
-            if (RightBranch.LeftBranch is not null) LeftBranch = RightBranch.LeftBranch;
+        else if (cmp > 0)
+        {
+            node.RightBranch = DeleteNode(node.RightBranch, value);
         }
-        else if (Parent is not null){
-            if (node.Value < node.Parent?.Value) node.Parent.LeftBranch = null;
-            else if (node.Value > node.Parent?.Value) node.Parent.RightBranch = null;
+        else
+        {
+            if (node.LeftBranch is null) return node.RightBranch;
+            if (node.RightBranch is null) return node.LeftBranch;
+
+            Node<T> minRight = GetMin(node.RightBranch);
+            node.Value = minRight.Value;
+            node.RightBranch = DeleteNode(node.RightBranch, minRight.Value);
         }
-        else throw new Exception("Невозможно удалить ветку в вакуме");
+
+        return DoBalance(node);
+    }
+
+    private static Node<T> GetMin(Node<T> node)
+    {
+        while (node.LeftBranch is not null)
+            node = node.LeftBranch;
         return node;
     }
 
-    public TreeNode(int value, TreeNode? parent = null) {
-        Value = value;
-        if (parent is not null) Parent = parent;
+    private static void FixNode(Node<T> node)
+    {
+        if (node.LeftBranch is not null) node.LeftBranch.Parent = node;
+        if (node.RightBranch is not null) node.RightBranch.Parent = node;
+        node.Height = Math.Max(node.LeftBranch?.GetHeight() ?? 0, node.RightBranch?.GetHeight() ?? 0) + 1;
     }
 
-    public int GetHeight(){
-        return Math.Max(LeftBranch?.Value ?? 0, RightBranch?.Value ?? 0) + 1;
+    public static Node<T> RotateLeft(Node<T> x)
+    {
+        Node<T> y = x.RightBranch!;
+        Node<T>? temp = y.LeftBranch;
+
+        y.LeftBranch = x;
+        x.RightBranch = temp;
+
+        FixNode(x);
+        FixNode(y);
+        return y;
     }
 
-    public int GetBalance(){
-        return (LeftBranch?.GetHeight() ?? 0) - (RightBranch?.GetHeight() ?? 0);
+    public static Node<T> RotateRight(Node<T> y)
+    {
+        Node<T> x = y.LeftBranch!;
+        Node<T>? temp = x.RightBranch;
+
+        x.RightBranch = y;
+        y.LeftBranch = temp;
+
+        FixNode(y);
+        FixNode(x);
+        return x;
     }
 
-    public void DoBalance(){
-        throw new NotImplementedException();
-    }
+    public static Node<T> DoBalance(Node<T> node)
+    {
+        FixNode(node);
+        int balance = node.GetBalance();
 
-    public void ShowTree(int TreeHeight = 0){
-        for(int i = 0; i < TreeHeight; i++) Console.Write("");
-        Console.WriteLine(Value);
-
-        if (LeftBranch is not null) {
-            LeftBranch.ShowTree(TreeHeight + 1);
+        if (balance > 1)
+        {
+            if (node.LeftBranch!.GetBalance() < 0)
+                node.LeftBranch = RotateLeft(node.LeftBranch);
+            return RotateRight(node);
         }
 
-        if (RightBranch is not null) {
-            RightBranch.ShowTree(TreeHeight + 1);
+        if (balance < -1)
+        {
+            if (node.RightBranch!.GetBalance() > 0)
+                node.RightBranch = RotateRight(node.RightBranch);
+            return RotateLeft(node);
         }
+
+        return node;
     }
 
-    public void ShowCurrentNode(){
-        Console.WriteLine($"====[Node]====");
-        Console.WriteLine($"Значение: {Value}");
-        if (Parent is not null) Console.WriteLine($"Родитель: {Parent.Value}");
-        if (LeftBranch is not null) Console.WriteLine($"Левая ветвь: {LeftBranch.Value}");
-        if (RightBranch is not null) Console.WriteLine($"Правая ветвь: {RightBranch.Value}");
+    public List<T> PreorderTraversal()
+    {
+        List<T> result = new();
+        Preorder(Root, result);
+        return result;
     }
 
-    public static void RotateLeft(TreeNode node){
-        TreeNode? oldParent, oldLeftBranch;
-        oldParent = node.Parent;
-        oldLeftBranch = node.LeftBranch;
-
-
-        node.LeftBranch?.RightBranch = node;
-        node.Parent = node.LeftBranch;
-        node.LeftBranch = null;
+    private static void Preorder(Node<T>? node, List<T> result)
+    {
+        if (node is null) return;
+        result.Add(node.Value);
+        Preorder(node.LeftBranch, result);
+        Preorder(node.RightBranch, result);
     }
 
-    public static void RotateRight(TreeNode node){
-        TreeNode? oldParent, oldRightBranch;
-        oldParent = node.Parent;
-        oldRightBranch = node.RightBranch;
-
-        node.LeftBranch = node.Parent;
-        node.Parent = node.Parent?.Parent;
-
-        // node.LeftBranch = null;
-
+    public List<T> InorderTraversal()
+    {
+        List<T> result = new();
+        Inorder(Root, result);
+        return result;
     }
 
+    private static void Inorder(Node<T>? node, List<T> result)
+    {
+        if (node is null) return;
+        Inorder(node.LeftBranch, result);
+        result.Add(node.Value);
+        Inorder(node.RightBranch, result);
+    }
+
+    public List<T> PostorderTraversal()
+    {
+        List<T> result = new();
+        Postorder(Root, result);
+        return result;
+    }
+
+    private static void Postorder(Node<T>? node, List<T> result)
+    {
+        if (node is null) return;
+        Postorder(node.LeftBranch, result);
+        Postorder(node.RightBranch, result);
+        result.Add(node.Value);
+    }
+
+    public void ShowTree()
+    {
+        if (Root is null)
+            Console.WriteLine("Дерево пустое");
+        else
+            Root.ShowTree();
+    }
 }
 
